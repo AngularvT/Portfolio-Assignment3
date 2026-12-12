@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// A learning category (e.g. "Web Development") that groups resources.
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  resources Resource[]
+}
+
+// A learning resource shown in the Learning Resource Library.
+model Resource {
+  id          Int      @id @default(autoincrement())
+  title       String
+  link        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category   Category @relation(fields: [categoryId], references: [id])
+  categoryId Int
+
+  savedBy SavedResource[]
+
+  @@index([categoryId])
+}
+
+// One entry of the personal "My Learning List": a saved resource
+// with an optional personal note. Each browser gets its own list,
+// identified by the learning-list cookie value (listId).
+model SavedResource {
+  id         Int      @id @default(autoincrement())
+  listId     String
+  note       String?
+  createdAt  DateTime @default(now())
+
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  resourceId Int
+
+  @@unique([listId, resourceId])
+  @@index([resourceId])
+}
